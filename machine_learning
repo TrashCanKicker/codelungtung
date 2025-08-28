@@ -1,0 +1,62 @@
+import pandas as pd
+from sklearn.datasets import load_iris
+from sklearn.model_selection import train_test_split
+from sklearn.metrics import classification_report, accuracy_score
+
+# Import tất cả các mô hình
+from sklearn.tree import DecisionTreeClassifier
+from sklearn.ensemble import RandomForestClassifier, ExtraTreesClassifier, HistGradientBoostingClassifier
+from sklearn.neighbors import KNeighborsClassifier
+from sklearn.svm import SVC
+
+# 1. Tải và chia dữ liệu (như đã làm ở trên)
+iris = load_iris()
+X, y = iris.data, iris.target
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42, stratify=y)
+
+# 2. Định nghĩa các mô hình cần so sánh
+models = {
+    "Decision Tree": DecisionTreeClassifier(random_state=42),
+    "Random Forest": RandomForestClassifier(random_state=42),
+    "Extra Trees": ExtraTreesClassifier(random_state=42),
+    "Hist Gradient Boosting": HistGradientBoostingClassifier(random_state=42),
+    "K-Nearest Neighbors": KNeighborsClassifier(),
+    "Support Vector Machine": SVC(random_state=42)
+}
+
+# 3. Huấn luyện, dự đoán và lưu kết quả
+results = []
+for name, model in models.items():
+    # Huấn luyện
+    model.fit(X_train, y_train)
+    # Dự đoán
+    y_pred = model.predict(X_test)
+    # Tính toán accuracy
+    accuracy = accuracy_score(y_test, y_pred)
+    
+    # Lấy báo cáo chi tiết (precision, recall, f1-score)
+    report = classification_report(y_test, y_pred, output_dict=True, target_names=iris.target_names)
+    
+    # Lưu các kết quả quan trọng
+    results.append({
+        "Algorithm": name,
+        "Accuracy": accuracy,
+        "Avg Precision": report['weighted avg']['precision'],
+        "Avg Recall": report['weighted avg']['recall'],
+        "Avg F1-Score": report['weighted avg']['f1-score']
+    })
+
+# 4. Tạo DataFrame từ kết quả và hiển thị
+results_df = pd.DataFrame(results)
+results_df = results_df.sort_values(by="Accuracy", ascending=False).reset_index(drop=True)
+
+print("BẢNG SO SÁNH HIỆU QUẢ CÁC THUẬT TOÁN")
+print(results_df)
+
+# 5. In báo cáo chi tiết cho mô hình tốt nhất
+best_model_name = results_df.iloc[0]['Algorithm']
+best_model = models[best_model_name]
+y_pred_best = best_model.predict(X_test)
+
+print(f"\n--- Báo cáo chi tiết cho mô hình tốt nhất ({best_model_name}) ---")
+print(classification_report(y_test, y_pred_best, target_names=iris.target_names))
